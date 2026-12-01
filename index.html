@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Aurelia KDP Studio — AI Book & Print-Ready Generator</title>
+  <title>Aurelia KDP Studio — AI Book, Art & Print-Ready Generator</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -18,8 +18,6 @@
       --gold-dim: rgba(212, 175, 55, 0.14);
       --text: #f3f4f6;
       --muted: #9ca3af;
-      --success: #10b981;
-      --danger: #ef4444;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -94,10 +92,7 @@
       width: 250px;
     }
 
-    .api-bar input:focus {
-      outline: none;
-      border-color: var(--gold);
-    }
+    .api-bar input:focus { outline: none; border-color: var(--gold); }
 
     .btn {
       background: linear-gradient(135deg, var(--gold), #b89124);
@@ -183,10 +178,7 @@
       font-family: inherit;
     }
 
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--gold);
-    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--gold); }
 
     .row-2 {
       display: grid;
@@ -251,7 +243,7 @@
       color: #18181b;
       border-radius: 10px;
       padding: 32px;
-      max-height: 620px;
+      max-height: 680px;
       overflow-y: auto;
       font-family: Georgia, serif;
       box-shadow: inset 0 0 18px rgba(0,0,0,0.12);
@@ -274,6 +266,26 @@
       margin-bottom: 24px;
       background: #fff;
       page-break-inside: avoid;
+    }
+
+    .art-frame {
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 1 / 1;
+      margin: 12px auto;
+      border: 2px solid #18181b;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .art-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
     }
 
     .ws-grid {
@@ -387,10 +399,7 @@
       color: var(--gold-light);
     }
 
-    .gap-list {
-      display: grid;
-      gap: 10px;
-    }
+    .gap-list { display: grid; gap: 10px; }
 
     .gap-item {
       background: var(--surface-2);
@@ -413,18 +422,18 @@
     <div class="brand-badge">K</div>
     <div>
       <h1>Aurelia KDP Studio</h1>
-      <span>AI Book Pipeline, Puzzle Engine & Print-Ready Spine Generator</span>
+      <span>AI Book, Artwork & Print-Ready Spine Generator</span>
     </div>
   </div>
   <div class="api-bar">
-    <input type="password" id="geminiKey" placeholder="Paste Gemini API Key (Optional for Puzzles)" />
+    <input type="password" id="geminiKey" placeholder="Paste Gemini API Key" />
     <button class="btn btn-outline" onclick="saveApiKey()">Save Key</button>
-    <span id="keyStatus" class="badge">Offline / Puzzle Mode Ready</span>
+    <span id="keyStatus" class="badge">Offline / Art Mode Ready</span>
   </div>
 </header>
 
 <div class="container">
-  <!-- LEFT SIDEBAR: GENERATOR CONTROLS -->
+  <!-- LEFT SIDEBAR -->
   <aside class="card">
     <div class="card-title">
       <span>1. Book Configuration</span>
@@ -434,17 +443,18 @@
     <div class="form-group">
       <label>Book Engine / Niche Format</label>
       <select id="bookType" onchange="syncDefaultsByType()">
+        <option value="coloring">Bold & Easy Coloring Book (Generates Real Line Art)</option>
+        <option value="storybook">Illustrated Children's Storybook (Story + Artwork)</option>
         <option value="wordsearch">Large-Print Word Search Book (Instant / Zero API)</option>
         <option value="sudoku">Large-Print Sudoku Book (Instant / Zero API)</option>
         <option value="nonfiction">Non-Fiction / How-To Book (4-Stage AI Pipeline)</option>
-        <option value="coloring">Bold & Easy Coloring Book + Art Prompts (Single-Sided)</option>
         <option value="tracker">90-Day Niche Logbook & Tracker (Undated)</option>
       </select>
     </div>
 
     <div class="form-group">
       <label>Book Topic / Micro-Niche</label>
-      <input type="text" id="bookTopic" value="Cozy Ocean Animals & Marine Life" placeholder="e.g., Air Fryer Recipes for Two, 1980s Nostalgia" />
+      <input type="text" id="bookTopic" value="Cute Cozy Ocean Animals" placeholder="e.g., Cozy Woodland Animals, Retro 80s" />
     </div>
 
     <div class="row-2">
@@ -462,8 +472,8 @@
       <div class="form-group">
         <label>KDP Trim Size</label>
         <select id="trimSize" onchange="updateKdpMath()">
+          <option value="8.5x8.5">8.5" × 8.5" (Coloring / Kids)</option>
           <option value="8.5x11">8.5" × 11" (Puzzles / Workbooks)</option>
-          <option value="8.5x8.5">8.5" × 8.5" (Coloring Books)</option>
           <option value="6x9">6" × 9" (Non-Fiction / Trackers)</option>
           <option value="5.5x8.5">5.5" × 8.5" (Digest / Pocket Guide)</option>
         </select>
@@ -480,20 +490,20 @@
 
     <div class="row-2">
       <div class="form-group">
-        <label id="countLabel">Chapters / Puzzles Count</label>
-        <input type="number" id="unitCount" value="12" min="2" max="100" onchange="updateKdpMath()" />
+        <label id="countLabel">Pages / Artworks / Chapters</label>
+        <input type="number" id="unitCount" value="6" min="2" max="50" onchange="updateKdpMath()" />
       </div>
       <div class="form-group">
         <label>Bleed Setting</label>
         <select id="bleedSetting" onchange="updateKdpMath()">
-          <option value="false">No Bleed (Standard Text/Puzzles)</option>
           <option value="true">Full Bleed (+0.125" Coloring/Art)</option>
+          <option value="false">No Bleed (Standard Text/Puzzles)</option>
         </select>
       </div>
     </div>
 
     <button id="generateBtn" class="btn" style="width:100%; justify-content:center; padding:13px;" onclick="runGenerator()">
-      Generate Full Book & Listing Kit
+      Generate Full Book, Art & Listing Kit
     </button>
 
     <div style="margin-top: 22px;">
@@ -501,21 +511,21 @@
         <span>High-ROI Content Gaps (1-Click Load)</span>
       </div>
       <div class="gap-list">
-        <div class="gap-item" onclick="loadPreset('wordsearch', '1970s & 1980s Retro Music & Movies', 'Large Print Retro Nostalgia Word Search', '8.5x11', 30)">
-          <h4>Large-Print Retro Word Search (65+ Niche)</h4>
-          <p>High repeat-buyer demographic, 16pt+ grid, instant answer keys.</p>
-        </div>
-        <div class="gap-item" onclick="loadPreset('coloring', 'Cozy Kawaii Ocean Animals', 'Bold & Easy Ocean Animals Coloring Book', '8.5x8.5', 30)">
+        <div class="gap-item" onclick="loadPreset('coloring', 'Cute Cozy Kawaii Ocean Animals', 'Bold & Easy Ocean Wonders Coloring Book', '8.5x8.5', 8)">
           <h4>Bold & Easy Single-Sided Coloring (8.5×8.5)</h4>
-          <p>Includes 30 thick-line art prompts + blank backing pages.</p>
+          <p>Generates actual black-and-white coloring pages + blank backing pages.</p>
         </div>
-        <div class="gap-item" onclick="loadPreset('tracker', 'Type 2 Diabetes Blood Sugar & Meal Log', '90-Day Blood Sugar & Low-GI Meal Tracker', '6x9', 90)">
-          <h4>Undated Health & Symptom Logbook (6×9)</h4>
-          <p>Evergreen utility book with structured daily tracking tables.</p>
+        <div class="gap-item" onclick="loadPreset('storybook', 'A little squirrel who finds a fallen star in the forest', 'Pippin and the Fallen Star', '8.5x8.5', 6)">
+          <h4>Illustrated Children's Storybook (8.5×8.5)</h4>
+          <p>Generates story pages paired with full-color illustrations.</p>
         </div>
-        <div class="gap-item" onclick="loadPreset('nonfiction', 'AI Side Hustles & Digital Products for Beginners', 'The Zero-Code Digital Product Blueprint', '6x9', 8)">
+        <div class="gap-item" onclick="loadPreset('wordsearch', '1970s & 1980s Retro Music & Movies', 'Large Print Retro Nostalgia Word Search', '8.5x11', 20)">
+          <h4>Large-Print Retro Word Search (65+ Niche)</h4>
+          <p>High repeat-buyer demographic, 16pt+ grid, instant PDF.</p>
+        </div>
+        <div class="gap-item" onclick="loadPreset('nonfiction', 'AI Side Hustles & Digital Products for Beginners', 'The Zero-Code Digital Product Blueprint', '6x9', 6)">
           <h4>Actionable Non-Fiction How-To Guide (6×9)</h4>
-          <p>4-stage Book Bible + rolling chapter memory pipeline.</p>
+          <p>Multi-chapter AI writer with rolling context memory.</p>
         </div>
       </div>
     </div>
@@ -524,29 +534,27 @@
   <!-- RIGHT MAIN WORKSPACE -->
   <main class="card">
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('tab-manuscript', this)">Interior & Manuscript Preview</button>
+      <button class="tab-btn active" onclick="switchTab('tab-manuscript', this)">Interior, Artwork & Preview</button>
       <button class="tab-btn" onclick="switchTab('tab-metadata', this)">Amazon Listing & 7 Keywords</button>
       <button class="tab-btn" onclick="switchTab('tab-cover', this)">KDP Spine Math & PDF Exports</button>
     </div>
 
     <div class="status-bar">
-      <span id="statusText">Ready. Choose a book format or click a preset on the left to generate.</span>
+      <span id="statusText">Ready. Click "Generate Full Book, Art & Listing Kit" to create real coloring artwork & PDFs.</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button class="btn btn-dark" onclick="exportInteriorPDF()">Download Interior PDF</button>
         <button class="btn btn-outline" onclick="exportCoverPDF()">Download Wrap Cover PDF</button>
       </div>
     </div>
 
-    <!-- TAB 1: INTERIOR PREVIEW -->
     <div id="tab-manuscript" class="tab-panel active">
       <div id="interiorPreview" class="preview-box">
         <h2>Welcome to Aurelia KDP Studio</h2>
-        <p>Click <strong>"Generate Full Book & Listing Kit"</strong> on the left to create your print-ready interior, answer keys, or AI-written chapters.</p>
-        <p><strong>No API Key yet?</strong> Large-Print Word Search, Sudoku, Coloring Book Templates, and 90-Day Trackers run 100% locally in your browser at zero cost. Add a Gemini API key at the top right whenever you want to generate full multi-chapter Non-Fiction manuscripts or custom AI niches.</p>
+        <p>Click <strong>"Generate Full Book, Art & Listing Kit"</strong> on the left to generate real black-and-white coloring pages, children's book illustrations, puzzles, or full non-fiction chapters.</p>
+        <p>Every generated image is embedded directly into your downloadable <strong>KDP Interior PDF</strong>.</p>
       </div>
     </div>
 
-    <!-- TAB 2: KDP METADATA & LISTING KIT -->
     <div id="tab-metadata" class="tab-panel">
       <div class="form-group">
         <label>Optimized KDP Title & Subtitle</label>
@@ -566,12 +574,11 @@
       </div>
     </div>
 
-    <!-- TAB 3: KDP SPINE MATH & COVER BLUEPRINT -->
     <div id="tab-cover" class="tab-panel">
       <div class="math-grid">
         <div class="math-stat">
           <small>Estimated Page Count</small>
-          <strong id="statPages">28 Pages</strong>
+          <strong id="statPages">24 Pages</strong>
         </div>
         <div class="math-stat">
           <small>Inside Gutter Margin</small>
@@ -579,11 +586,11 @@
         </div>
         <div class="math-stat">
           <small>Calculated Spine Width</small>
-          <strong id="statSpine">0.0631"</strong>
+          <strong id="statSpine">0.054"</strong>
         </div>
         <div class="math-stat">
           <small>Full Wrap Cover PDF Size</small>
-          <strong id="statCoverSize">17.313" × 11.25"</strong>
+          <strong id="statCoverSize">17.304" × 8.75"</strong>
         </div>
       </div>
 
@@ -618,10 +625,10 @@
   let activeModelName = localStorage.getItem('aurelia_gemini_model') || '';
 
   let generatedData = {
-    type: 'wordsearch',
+    type: 'coloring',
     title: 'Bold & Easy Ocean Wonders',
     author: 'Niki G. Press',
-    topic: 'Cozy Ocean Animals & Marine Life',
+    topic: 'Cute Cozy Ocean Animals',
     sections: [],
     metadata: {}
   };
@@ -645,7 +652,7 @@
       document.getElementById('keyStatus').textContent = 'Gemini API Key Saved';
     } else {
       localStorage.removeItem('aurelia_gemini_key');
-      document.getElementById('keyStatus').textContent = 'Offline / Puzzle Mode Ready';
+      document.getElementById('keyStatus').textContent = 'Offline / Art Mode Ready';
     }
   }
 
@@ -662,7 +669,9 @@
     document.getElementById('bookTitle').value = title;
     document.getElementById('trimSize').value = trim;
     document.getElementById('unitCount').value = count;
-    document.getElementById('bleedSetting').value = (type === 'coloring') ? 'true' : 'false';
+    document.getElementById('bleedSetting').value = (type === 'coloring' || type === 'storybook') ? 'true' : 'false';
+    if (type === 'storybook') document.getElementById('paperType').value = 'premium_color';
+    else document.getElementById('paperType').value = 'white';
     updateKdpMath();
     runGenerator();
   }
@@ -671,19 +680,26 @@
     const type = document.getElementById('bookType').value;
     if (type === 'nonfiction') {
       document.getElementById('trimSize').value = '6x9';
-      document.getElementById('unitCount').value = 8;
+      document.getElementById('unitCount').value = 6;
       document.getElementById('bleedSetting').value = 'false';
+      document.getElementById('paperType').value = 'white';
     } else if (type === 'coloring') {
       document.getElementById('trimSize').value = '8.5x8.5';
-      document.getElementById('unitCount').value = 30;
+      document.getElementById('unitCount').value = 6;
       document.getElementById('bleedSetting').value = 'true';
+      document.getElementById('paperType').value = 'white';
+    } else if (type === 'storybook') {
+      document.getElementById('trimSize').value = '8.5x8.5';
+      document.getElementById('unitCount').value = 6;
+      document.getElementById('bleedSetting').value = 'true';
+      document.getElementById('paperType').value = 'premium_color';
     } else if (type === 'tracker') {
       document.getElementById('trimSize').value = '6x9';
       document.getElementById('unitCount').value = 90;
       document.getElementById('bleedSetting').value = 'false';
     } else {
       document.getElementById('trimSize').value = '8.5x11';
-      document.getElementById('unitCount').value = 24;
+      document.getElementById('unitCount').value = 20;
       document.getElementById('bleedSetting').value = 'false';
     }
     updateKdpMath();
@@ -694,13 +710,13 @@
     const trimW = parseFloat(wStr);
     const trimH = parseFloat(hStr);
     const type = document.getElementById('bookType').value;
-    const count = parseInt(document.getElementById('unitCount').value, 10) || 10;
+    const count = parseInt(document.getElementById('unitCount').value, 10) || 6;
     const paper = document.getElementById('paperType').value;
     const bleed = document.getElementById('bleedSetting').value === 'true';
 
     let pages = 24;
     if (type === 'nonfiction') pages = Math.max(24, count * 10 + 6);
-    else if (type === 'coloring') pages = Math.max(24, count * 2 + 4);
+    else if (type === 'coloring' || type === 'storybook') pages = Math.max(24, count * 2 + 4);
     else if (type === 'tracker') pages = Math.max(24, count + 6);
     else pages = Math.max(24, count + Math.ceil(count / 4) + 4);
 
@@ -737,17 +753,8 @@
     document.getElementById('coverSpinePreview').textContent = s.pages >= 79 ? title.toUpperCase() : 'NO SPINE TEXT (<79 PGS)';
   }
 
-  // Auto-detects an active Gemini model on your key so you never get a 404
   async function resolveWorkingModel(apiKey) {
     if (activeModelName) return activeModelName;
-
-    const candidates = [
-      'gemini-3.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-2.5-flash',
-      'gemini-2.0-flash'
-    ];
-
     try {
       const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
       if (listRes.ok) {
@@ -755,22 +762,15 @@
         const validModels = (listData.models || [])
           .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
           .map(m => m.name.replace('models/', ''));
-
-        const preferred = validModels.find(n => n.includes('flash') && !n.includes('8b') && !n.includes('vision'));
+        const preferred = validModels.find(n => n.includes('flash') && !n.includes('8b') && !n.includes('image'));
         if (preferred) {
           activeModelName = preferred;
           localStorage.setItem('aurelia_gemini_model', activeModelName);
           return activeModelName;
         }
-        if (validModels.length > 0) {
-          activeModelName = validModels[0];
-          localStorage.setItem('aurelia_gemini_model', activeModelName);
-          return activeModelName;
-        }
       }
     } catch (_) {}
-
-    activeModelName = candidates[0];
+    activeModelName = 'gemini-3.5-flash-lite';
     return activeModelName;
   }
 
@@ -779,15 +779,8 @@
     if (!apiKey) return null;
 
     const primaryModel = await resolveWorkingModel(apiKey);
-    const modelsToTry = Array.from(new Set([
-      primaryModel,
-      'gemini-3.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-2.5-flash',
-      'gemini-2.0-flash'
-    ]));
+    const modelsToTry = Array.from(new Set([primaryModel, 'gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-2.5-flash']));
 
-    let lastStatus = 404;
     for (const model of modelsToTry) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       const res = await fetch(url, {
@@ -806,16 +799,104 @@
         const data = await res.json();
         return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
       }
-
-      lastStatus = res.status;
       if (res.status !== 404) {
         const errBody = await res.json().catch(() => ({}));
-        const msg = errBody.error?.message || `HTTP ${res.status}`;
-        throw new Error(`Gemini API error (${res.status}): ${msg}`);
+        throw new Error(`Gemini API error (${res.status}): ${errBody.error?.message || res.status}`);
+      }
+    }
+    throw new Error('No compatible Gemini text model found.');
+  }
+
+  // Generate actual artwork (tries Gemini Image API first, falls back to Flux + Canvas KDP Processor)
+  async function generateArtworkDataUrl(promptText, isColoringPage = true, seed = 1) {
+    const apiKey = document.getElementById('geminiKey').value.trim();
+
+    // 1. Try Gemini native image generation if key is present
+    if (apiKey) {
+      const imageModels = ['gemini-2.5-flash-image', 'gemini-2.0-flash-exp-image-generation'];
+      for (const imgModel of imageModels) {
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${imgModel}:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: promptText }] }],
+              generationConfig: { responseModalities: ['IMAGE'] }
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const part = data.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+            if (part && part.inlineData?.data) {
+              const rawUrl = `data:${part.inlineData.mimeType || 'image/png'};base64,${part.inlineData.data}`;
+              return isColoringPage ? await convertToPureBlackAndWhite(rawUrl) : rawUrl;
+            }
+          }
+        } catch (_) {}
       }
     }
 
-    throw new Error(`Gemini API error (${lastStatus}): No compatible text model found for this key.`);
+    // 2. Fallback: Free Flux image generation + HTML5 Canvas conversion so PDF export always works
+    const encodedPrompt = encodeURIComponent(promptText);
+    const fluxUrl = `https://image.pollinations.ai/prompt/${encodedPrompt}?width=900&height=900&seed=${seed}&nologo=true&model=flux`;
+    return await loadUrlToCanvasDataUrl(fluxUrl, isColoringPage);
+  }
+
+  function loadUrlToCanvasDataUrl(url, thresholdBW) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.drawImage(img, 0, 0, 900, 900);
+
+        if (thresholdBW) {
+          const imgData = ctx.getImageData(0, 0, 900, 900);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const val = lum < 175 ? 0 : 255; // Pure #000000 lines on #FFFFFF paper
+            d[i] = d[i + 1] = d[i + 2] = val;
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.onerror = () => {
+        // Fallback geometric mandala / cute badge if network blocks image host
+        const canvas = document.createElement('canvas');
+        canvas.width = 900;
+        canvas.height = 900;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 900, 900);
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 8;
+        for (let r = 80; r <= 360; r += 70) {
+          ctx.beginPath();
+          ctx.arc(450, 450, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let a = 0; a < 12; a++) {
+          const ang = (a * Math.PI) / 6;
+          ctx.beginPath();
+          ctx.arc(450 + Math.cos(ang) * 200, 450 + Math.sin(ang) * 200, 90, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        resolve(canvas.toDataURL('image/png'));
+      };
+      img.src = url;
+    });
+  }
+
+  function convertToPureBlackAndWhite(dataUrl) {
+    return loadUrlToCanvasDataUrl(dataUrl, true);
   }
 
   function buildWordSearchPuzzle(words, size = 12) {
@@ -841,9 +922,7 @@
           if (cell !== '' && cell !== word[i]) { fits = false; break; }
         }
         if (fits) {
-          for (let i = 0; i < word.length; i++) {
-            grid[r0 + dr * i][c0 + dc * i] = word[i];
-          }
+          for (let i = 0; i < word.length; i++) grid[r0 + dr * i][c0 + dc * i] = word[i];
           placed.push({ word, r0, c0, dr, dc });
           success = true;
         }
@@ -853,9 +932,7 @@
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     for (let r = 0; r < size; r++) {
       for (let c = 0; c < size; c++) {
-        if (grid[r][c] === '') {
-          grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
-        }
+        if (grid[r][c] === '') grid[r][c] = alphabet[Math.floor(Math.random() * alphabet.length)];
       }
     }
     return { grid, placed };
@@ -863,15 +940,9 @@
 
   function buildSudokuPuzzle(blanks = 42) {
     const base = [
-      [1,2,3,4,5,6,7,8,9],
-      [4,5,6,7,8,9,1,2,3],
-      [7,8,9,1,2,3,4,5,6],
-      [2,3,4,5,6,7,8,9,1],
-      [5,6,7,8,9,1,2,3,4],
-      [8,9,1,2,3,4,5,6,7],
-      [3,4,5,6,7,8,9,1,2],
-      [6,7,8,9,1,2,3,4,5],
-      [9,1,2,3,4,5,6,7,8]
+      [1,2,3,4,5,6,7,8,9],[4,5,6,7,8,9,1,2,3],[7,8,9,1,2,3,4,5,6],
+      [2,3,4,5,6,7,8,9,1],[5,6,7,8,9,1,2,3,4],[8,9,1,2,3,4,5,6,7],
+      [3,4,5,6,7,8,9,1,2],[6,7,8,9,1,2,3,4,5],[9,1,2,3,4,5,6,7,8]
     ];
     const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
     const solution = base.map(row => row.map(v => nums[v - 1]));
@@ -881,10 +952,7 @@
     while (removed < blanks) {
       const r = Math.floor(Math.random() * 9);
       const c = Math.floor(Math.random() * 9);
-      if (puzzle[r][c] !== 0) {
-        puzzle[r][c] = 0;
-        removed++;
-      }
+      if (puzzle[r][c] !== 0) { puzzle[r][c] = 0; removed++; }
     }
     return { puzzle, solution };
   }
@@ -895,10 +963,10 @@
     const preview = document.getElementById('interiorPreview');
 
     const type = document.getElementById('bookType').value;
-    const topic = document.getElementById('bookTopic').value.trim() || 'General Interest';
+    const topic = document.getElementById('bookTopic').value.trim() || 'Cute Cozy Ocean Animals';
     const title = document.getElementById('bookTitle').value.trim() || 'Untitled Edition';
     const author = document.getElementById('authorName').value.trim() || 'Author';
-    const count = Math.min(50, Math.max(2, parseInt(document.getElementById('unitCount').value, 10) || 10));
+    const count = Math.min(30, Math.max(2, parseInt(document.getElementById('unitCount').value, 10) || 6));
     const hasKey = !!document.getElementById('geminiKey').value.trim();
 
     btn.disabled = true;
@@ -909,7 +977,74 @@
       status.textContent = 'Generating KDP SEO Title, HTML Description & 7 Backend Keywords...';
       await generateMetadata(title, topic, type, hasKey);
 
-      if (type === 'wordsearch') {
+      if (type === 'coloring') {
+        status.textContent = 'Stage 1/2: Writing unique coloring scene concepts...';
+        let prompts = Array.from({ length: count }, (_, i) => `Cute ${topic} character scene ${i + 1}`);
+        if (hasKey) {
+          const aiPrompts = await callGemini(`Create ${count} distinct, adorable "Bold and Easy" coloring book subjects for the theme "${topic}" (e.g., "a cute baby sea turtle wearing a sunhat"). Return ONLY ${count} short subjects, one per line, numbered 1 to ${count}.`);
+          if (aiPrompts) {
+            const lines = aiPrompts.split('\n').map(l => l.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean);
+            if (lines.length) prompts = lines.slice(0, count);
+          }
+        }
+
+        let html = `<h2>${title} — Bold & Easy Coloring Pages</h2><p><strong>Single-Sided KDP Layout:</strong> Artwork is placed on odd pages; even pages are left blank to prevent marker bleed-through.</p>`;
+        preview.innerHTML = html;
+
+        for (let idx = 0; idx < prompts.length; idx++) {
+          status.textContent = `Stage 2/2: Drawing Coloring Page ${idx + 1} of ${prompts.length}...`;
+          const fullPrompt = `Bold and easy coloring book page for kids and adults, ${prompts[idx]}, thick bold black ink outlines, pure white background, simple cute kawaii vector line art, no grey shading, no gradients, isolated centered composition`;
+          const imgDataUrl = await generateArtworkDataUrl(fullPrompt, true, 100 + idx);
+
+          generatedData.sections.push({ num: idx + 1, prompt: prompts[idx], image: imgDataUrl });
+
+          html += `<div class="puzzle-card">
+            <h3>Page ${(idx * 2) + 1} (Front): ${prompts[idx]}</h3>
+            <div class="art-frame"><img src="${imgDataUrl}" alt="Coloring page ${idx + 1}" /></div>
+            <small style="color:#52525b;">Page ${(idx * 2) + 2} (Reverse): Blank Marker-Bleed Protection Page</small>
+          </div>`;
+          preview.innerHTML = html;
+        }
+
+      } else if (type === 'storybook') {
+        status.textContent = 'Stage 1/2: Writing children\'s storybook pages...';
+        let storyPages = Array.from({ length: count }, (_, i) => ({
+          text: `Page ${i + 1}: Once upon a time in the magical world of ${topic}, a wonderful adventure unfolded.`,
+          scene: `Children's storybook illustration of ${topic}, scene ${i + 1}, warm watercolor style`
+        }));
+
+        if (hasKey) {
+          const rawStory = await callGemini(
+            `Write a ${count}-page children's picture book titled "${title}" about "${topic}". ` +
+            `Return strictly valid JSON as an array of ${count} objects, each with keys "text" (2-3 simple rhyming or engaging sentences for kids) and "scene" (visual illustration description).`
+          );
+          if (rawStory) {
+            try {
+              const parsed = JSON.parse(rawStory.replace(/```json|```/g, '').trim());
+              if (Array.isArray(parsed) && parsed.length) storyPages = parsed.slice(0, count);
+            } catch (_) {}
+          }
+        }
+
+        let html = `<h2>${title} — Illustrated Storybook</h2><p><strong>By ${author}</strong></p>`;
+        preview.innerHTML = html;
+
+        for (let idx = 0; idx < storyPages.length; idx++) {
+          status.textContent = `Stage 2/2: Painting Storybook Illustration ${idx + 1} of ${storyPages.length}...`;
+          const artPrompt = `Charming children's picture book illustration, ${storyPages[idx].scene}, soft watercolor and colored pencil texture, warm lighting, expressive characters, no text inside image`;
+          const imgDataUrl = await generateArtworkDataUrl(artPrompt, false, 500 + idx);
+
+          generatedData.sections.push({ num: idx + 1, text: storyPages[idx].text, image: imgDataUrl });
+
+          html += `<div class="puzzle-card">
+            <h3>Spread #${idx + 1}</h3>
+            <div class="art-frame"><img src="${imgDataUrl}" alt="Story illustration ${idx + 1}" /></div>
+            <p style="font-size:16px; text-align:center; margin-top:12px;">${storyPages[idx].text}</p>
+          </div>`;
+          preview.innerHTML = html;
+        }
+
+      } else if (type === 'wordsearch') {
         status.textContent = 'Generating Large-Print Word Search Grids & Answer Keys...';
         let wordPool = ['DOLPHIN','TURTLE','CORAL','WHALE','STARFISH','OCTOPUS','SEAHORSE','MANATEE','PELICAN','LAGUNA','TIDEPOOL','REEF','ANCHOR','COMPASS','VOYAGE','HARBOR','ISLAND','BREEZE','SHELLS','SUNSET','MARINER','CURRENT','KELP','OTTER'];
         if (hasKey) {
@@ -948,27 +1083,6 @@
         }
         preview.innerHTML = html;
 
-      } else if (type === 'coloring') {
-        status.textContent = 'Generating Bold & Easy Single-Sided Coloring Book Blueprint...';
-        let prompts = Array.from({ length: count }, (_, i) => `Bold and easy thick black outline coloring page of ${topic}, cute minimalist vector line art, pure white background, no shading, scene #${i + 1}`);
-        if (hasKey) {
-          const aiPrompts = await callGemini(`Create ${count} distinct, cute "Bold and Easy" coloring book scene descriptions for the theme "${topic}". One short scene per line, numbered 1 to ${count}.`);
-          if (aiPrompts) {
-            const lines = aiPrompts.split('\n').map(l => l.replace(/^\d+[\.\)]\s*/, '').trim()).filter(Boolean);
-            if (lines.length) prompts = lines.slice(0, count);
-          }
-        }
-        let html = `<h2>${title} — Single-Sided Coloring Interior (${count} Art Pages)</h2><p><strong>KDP Bleed Architecture:</strong> Odd pages contain artwork; Even pages are automatically left blank to prevent marker bleed-through.</p>`;
-        prompts.forEach((p, idx) => {
-          generatedData.sections.push({ num: idx + 1, prompt: p });
-          html += `<div class="puzzle-card">
-            <h3>Page ${(idx * 2) + 1} (Front): Illustration #${idx + 1}</h3>
-            <p><strong>Image Prompt (Flux / Imagen / KDP Line Art):</strong> ${p}, thick clean black outlines, white background, 300 DPI.</p>
-            <small style="color:#52525b;">Page ${(idx * 2) + 2} (Reverse): Blank Marker-Bleed Protection Page</small>
-          </div>`;
-        });
-        preview.innerHTML = html;
-
       } else if (type === 'tracker') {
         status.textContent = 'Building 90-Day Undated Niche Logbook Layouts...';
         let html = `<h2>${title} — Undated Daily Tracker</h2><p><strong>By ${author}</strong> • Niche: ${topic}</p>`;
@@ -994,7 +1108,7 @@
           status.textContent = 'Generated structured Non-Fiction starter (Add Gemini API Key for full AI chapters).';
           for (let c = 1; c <= count; c++) {
             const chTitle = `Chapter ${c}: Core Principles of ${topic} (Part ${c})`;
-            const body = `In this chapter, we break down actionable frameworks for ${topic}. Paste your Gemini API Key in the top bar and click Generate to run the full 4-stage Book Bible and rolling-context chapter writer.`;
+            const body = `In this chapter, we break down actionable frameworks for ${topic}. Paste your Gemini API Key in the top bar and click Generate to run the full multi-chapter writer.`;
             generatedData.sections.push({ num: c, title: chTitle, body });
             html += `<h2>${chTitle}</h2><p>${body}</p>`;
           }
@@ -1020,7 +1134,7 @@
         }
       }
 
-      status.textContent = `Complete! Ready to download Print-Ready Interior PDF & Wrap Cover PDF.`;
+      status.textContent = `Complete! Click "Download Interior PDF" to save your book with all artwork/pages.`;
     } catch (err) {
       status.textContent = `Error: ${err.message}`;
     } finally {
@@ -1063,13 +1177,13 @@
     kwContainer.innerHTML = keywords.map((k, idx) => `<div class="kw-pill"><strong>Slot ${idx + 1}:</strong> ${k}</div>`).join('');
 
     document.getElementById('metaCategories').value =
-      `Primary Category: Books > Crafts, Hobbies & Home / Reference / Self-Help (${topic})\n` +
+      `Primary Category: Books > Crafts, Hobbies & Home / Children's Books / Activity Books (${topic})\n` +
       `KDP AI Disclosure Check: Declare AI-generated text/images under KDP Content & AI Tools section during upload.`;
   }
 
   function exportInteriorPDF() {
     if (!generatedData.sections.length) {
-      alert('Click "Generate Full Book & Listing Kit" first so there is content to export.');
+      alert('Click "Generate Full Book, Art & Listing Kit" first so there is content to export.');
       return;
     }
     const { jsPDF } = window.jspdf;
@@ -1080,6 +1194,7 @@
       format: [s.trimW, s.trimH]
     });
 
+    // Page 1: Title Page
     doc.setFont('times', 'bold');
     doc.setFontSize(22);
     doc.text(generatedData.title, s.trimW / 2, s.trimH * 0.38, { align: 'center', maxWidth: s.trimW - 1.5 });
@@ -1087,12 +1202,48 @@
     doc.setFontSize(13);
     doc.text(`By ${generatedData.author}`, s.trimW / 2, s.trimH * 0.48, { align: 'center' });
 
+    // Page 2: Copyright Page
     doc.addPage([s.trimW, s.trimH]);
     doc.setFontSize(9);
     doc.text(`Copyright © ${new Date().getFullYear()} ${generatedData.author}. All rights reserved.`, s.outsideMargin, s.trimH - 1.2);
 
     const type = generatedData.type;
-    if (type === 'wordsearch') {
+    if (type === 'coloring') {
+      generatedData.sections.forEach(item => {
+        // Odd Page: Embedded Real Coloring Artwork
+        doc.addPage([s.trimW, s.trimH]);
+        const pad = 0.65;
+        const boxW = s.trimW - (pad * 2);
+        const boxH = s.trimH - (pad * 2);
+        const size = Math.min(boxW, boxH);
+        const x = (s.trimW - size) / 2;
+        const y = (s.trimH - size) / 2;
+
+        if (item.image) {
+          doc.addImage(item.image, 'PNG', x, y, size, size);
+        }
+        doc.setLineWidth(0.02);
+        doc.rect(x, y, size, size);
+
+        // Even Page: Blank Marker-Bleed Guard
+        doc.addPage([s.trimW, s.trimH]);
+      });
+    } else if (type === 'storybook') {
+      generatedData.sections.forEach(item => {
+        // Left Page: Story Text
+        doc.addPage([s.trimW, s.trimH]);
+        doc.setFont('times', 'normal');
+        doc.setFontSize(16);
+        doc.text(item.text, s.trimW / 2, s.trimH * 0.45, { align: 'center', maxWidth: s.trimW - 1.6 });
+
+        // Right Page: Full Illustration
+        doc.addPage([s.trimW, s.trimH]);
+        const size = Math.min(s.trimW - 0.8, s.trimH - 0.8);
+        if (item.image) {
+          doc.addImage(item.image, 'PNG', (s.trimW - size) / 2, (s.trimH - size) / 2, size, size);
+        }
+      });
+    } else if (type === 'wordsearch') {
       generatedData.sections.forEach(item => {
         doc.addPage([s.trimW, s.trimH]);
         doc.setFont('helvetica', 'bold');
@@ -1135,20 +1286,6 @@
             }
           }
         }
-      });
-    } else if (type === 'coloring') {
-      generatedData.sections.forEach(item => {
-        doc.addPage([s.trimW, s.trimH]);
-        doc.setLineWidth(0.03);
-        doc.rect(0.6, 0.6, s.trimW - 1.2, s.trimH - 1.2);
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(12);
-        doc.text(`Illustration #${item.num} (300 DPI Line Art Slot)`, s.trimW / 2, s.trimH / 2 - 0.3, { align: 'center' });
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(9);
-        doc.text(item.prompt, s.trimW / 2, s.trimH / 2 + 0.1, { align: 'center', maxWidth: s.trimW - 1.8 });
-
-        doc.addPage([s.trimW, s.trimH]);
       });
     } else if (type === 'tracker') {
       generatedData.sections.forEach(item => {
