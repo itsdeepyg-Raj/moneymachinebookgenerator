@@ -31,7 +31,6 @@
       min-height: 100vh;
     }
 
-    /* Transparent Header */
     header {
       background: transparent;
       border-bottom: 1px solid var(--border);
@@ -195,7 +194,6 @@
       gap: 12px;
     }
 
-    /* Tabs */
     .tabs {
       display: flex;
       gap: 8px;
@@ -225,7 +223,6 @@
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Status & Logs */
     .status-bar {
       background: var(--surface-2);
       border: 1px solid var(--border);
@@ -249,7 +246,6 @@
       border: 1px solid rgba(212, 175, 55, 0.35);
     }
 
-    /* Manuscript / Puzzle Preview */
     .preview-box {
       background: #faf8f5;
       color: #18181b;
@@ -272,7 +268,6 @@
     .preview-box h2:first-child { margin-top: 0; }
     .preview-box p { margin-bottom: 12px; font-size: 15px; line-height: 1.65; }
 
-    /* Puzzle Preview Grid */
     .puzzle-card {
       border: 2px solid #27272a;
       padding: 18px;
@@ -323,7 +318,6 @@
       font-weight: 700;
     }
 
-    /* KDP Math Grid */
     .math-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
@@ -341,7 +335,6 @@
     .math-stat small { color: var(--muted); font-size: 11px; display: block; }
     .math-stat strong { color: var(--gold-light); font-size: 19px; }
 
-    /* Visual Wrap Cover Blueprint */
     .cover-diagram {
       background: var(--surface-2);
       border: 1px dashed var(--gold);
@@ -622,17 +615,17 @@
 </div>
 
 <script>
-  // State Store
+  let activeModelName = localStorage.getItem('aurelia_gemini_model') || '';
+
   let generatedData = {
     type: 'wordsearch',
     title: 'Bold & Easy Ocean Wonders',
     author: 'Niki G. Press',
     topic: 'Cozy Ocean Animals & Marine Life',
-    sections: [], // Holds chapters, puzzles, coloring prompts, or tracker days
+    sections: [],
     metadata: {}
   };
 
-  // Init
   window.addEventListener('DOMContentLoaded', () => {
     const savedKey = localStorage.getItem('aurelia_gemini_key');
     if (savedKey) {
@@ -640,11 +633,13 @@
       document.getElementById('keyStatus').textContent = 'Gemini API Key Saved';
     }
     updateKdpMath();
-    populateDefaultMetadata();
+    generateMetadata(generatedData.title, generatedData.topic, generatedData.type, false);
   });
 
   function saveApiKey() {
     const val = document.getElementById('geminiKey').value.trim();
+    activeModelName = '';
+    localStorage.removeItem('aurelia_gemini_model');
     if (val) {
       localStorage.setItem('aurelia_gemini_key', val);
       document.getElementById('keyStatus').textContent = 'Gemini API Key Saved';
@@ -703,12 +698,11 @@
     const paper = document.getElementById('paperType').value;
     const bleed = document.getElementById('bleedSetting').value === 'true';
 
-    // Estimate final KDP even page count
     let pages = 24;
     if (type === 'nonfiction') pages = Math.max(24, count * 10 + 6);
     else if (type === 'coloring') pages = Math.max(24, count * 2 + 4);
     else if (type === 'tracker') pages = Math.max(24, count + 6);
-    else pages = Math.max(24, count + Math.ceil(count / 4) + 4); // puzzles + answer keys
+    else pages = Math.max(24, count + Math.ceil(count / 4) + 4);
 
     if (pages % 2 !== 0) pages += 1;
 
@@ -743,26 +737,87 @@
     document.getElementById('coverSpinePreview').textContent = s.pages >= 79 ? title.toUpperCase() : 'NO SPINE TEXT (<79 PGS)';
   }
 
-  // Gemini REST Helper
+  // Auto-detects an active Gemini model on your key so you never get a 404
+  async function resolveWorkingModel(apiKey) {
+    if (activeModelName) return activeModelName;
+
+    const candidates = [
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash'
+    ];
+
+    try {
+      const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
+      if (listRes.ok) {
+        const listData = await listRes.json();
+        const validModels = (listData.models || [])
+          .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+          .map(m => m.name.replace('models/', ''));
+
+        const preferred = validModels.find(n => n.includes('flash') && !n.includes('8b') && !n.includes('vision'));
+        if (preferred) {
+          activeModelName = preferred;
+          localStorage.setItem('aurelia_gemini_model', activeModelName);
+          return activeModelName;
+        }
+        if (validModels.length > 0) {
+          activeModelName = validModels[0];
+          localStorage.setItem('aurelia_gemini_model', activeModelName);
+          return activeModelName;
+        }
+      }
+    } catch (_) {}
+
+    activeModelName = candidates[0];
+    return activeModelName;
+  }
+
   async function callGemini(promptText) {
     const apiKey = document.getElementById('geminiKey').value.trim();
     if (!apiKey) return null;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: promptText }] }],
-        generationConfig: { temperature: 0.7 }
-      })
-    });
-    if (!res.ok) throw new Error(`Gemini API error (${res.status})`);
-    const data = await res.json();
-    return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const primaryModel = await resolveWorkingModel(apiKey);
+    const modelsToTry = Array.from(new Set([
+      primaryModel,
+      'gemini-3.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-2.5-flash',
+      'gemini-2.0-flash'
+    ]));
+
+    let lastStatus = 404;
+    for (const model of modelsToTry) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: promptText }] }],
+          generationConfig: { temperature: 0.7 }
+        })
+      });
+
+      if (res.ok) {
+        activeModelName = model;
+        localStorage.setItem('aurelia_gemini_model', model);
+        document.getElementById('keyStatus').textContent = `Connected (${model})`;
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      }
+
+      lastStatus = res.status;
+      if (res.status !== 404) {
+        const errBody = await res.json().catch(() => ({}));
+        const msg = errBody.error?.message || `HTTP ${res.status}`;
+        throw new Error(`Gemini API error (${res.status}): ${msg}`);
+      }
+    }
+
+    throw new Error(`Gemini API error (${lastStatus}): No compatible text model found for this key.`);
   }
 
-  // Deterministic Word Search Generator
   function buildWordSearchPuzzle(words, size = 12) {
     const grid = Array.from({ length: size }, () => Array(size).fill(''));
     const placed = [];
@@ -806,7 +861,6 @@
     return { grid, placed };
   }
 
-  // Deterministic Sudoku Generator
   function buildSudokuPuzzle(blanks = 42) {
     const base = [
       [1,2,3,4,5,6,7,8,9],
@@ -819,7 +873,6 @@
       [6,7,8,9,1,2,3,4,5],
       [9,1,2,3,4,5,6,7,8]
     ];
-    // Shuffle numbers 1-9
     const nums = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
     const solution = base.map(row => row.map(v => nums[v - 1]));
     const puzzle = solution.map(row => [...row]);
@@ -853,11 +906,9 @@
     updateKdpMath();
 
     try {
-      // 1. Generate KDP Listing Metadata
       status.textContent = 'Generating KDP SEO Title, HTML Description & 7 Backend Keywords...';
       await generateMetadata(title, topic, type, hasKey);
 
-      // 2. Run Selected Book Engine
       if (type === 'wordsearch') {
         status.textContent = 'Generating Large-Print Word Search Grids & Answer Keys...';
         let wordPool = ['DOLPHIN','TURTLE','CORAL','WHALE','STARFISH','OCTOPUS','SEAHORSE','MANATEE','PELICAN','LAGUNA','TIDEPOOL','REEF','ANCHOR','COMPASS','VOYAGE','HARBOR','ISLAND','BREEZE','SHELLS','SUNSET','MARINER','CURRENT','KELP','OTTER'];
@@ -938,7 +989,6 @@
         preview.innerHTML = html;
 
       } else {
-        // NON-FICTION 4-STAGE AI PIPELINE
         let html = `<h2>${title}</h2><p><strong>By ${author}</strong></p>`;
         if (!hasKey) {
           status.textContent = 'Generated structured Non-Fiction starter (Add Gemini API Key for full AI chapters).';
@@ -1001,7 +1051,7 @@
         if (parsed.subtitle) subtitle = parsed.subtitle;
         if (parsed.html_description) desc = parsed.html_description;
         if (Array.isArray(parsed.keywords) && parsed.keywords.length) keywords = parsed.keywords.slice(0, 7);
-      } catch (_) { /* Fallback to structured template */ }
+      } catch (_) {}
     }
 
     document.getElementById('metaTitle').value = `${title}: ${subtitle}`;
@@ -1017,7 +1067,6 @@
       `KDP AI Disclosure Check: Declare AI-generated text/images under KDP Content & AI Tools section during upload.`;
   }
 
-  // Export Exact Trim Interior PDF via jsPDF
   function exportInteriorPDF() {
     if (!generatedData.sections.length) {
       alert('Click "Generate Full Book & Listing Kit" first so there is content to export.');
@@ -1031,7 +1080,6 @@
       format: [s.trimW, s.trimH]
     });
 
-    // Page 1: Title Page
     doc.setFont('times', 'bold');
     doc.setFontSize(22);
     doc.text(generatedData.title, s.trimW / 2, s.trimH * 0.38, { align: 'center', maxWidth: s.trimW - 1.5 });
@@ -1039,7 +1087,6 @@
     doc.setFontSize(13);
     doc.text(`By ${generatedData.author}`, s.trimW / 2, s.trimH * 0.48, { align: 'center' });
 
-    // Page 2: Copyright Page
     doc.addPage([s.trimW, s.trimH]);
     doc.setFontSize(9);
     doc.text(`Copyright © ${new Date().getFullYear()} ${generatedData.author}. All rights reserved.`, s.outsideMargin, s.trimH - 1.2);
@@ -1091,7 +1138,6 @@
       });
     } else if (type === 'coloring') {
       generatedData.sections.forEach(item => {
-        // Odd Page: Art Frame + Prompt Placeholder
         doc.addPage([s.trimW, s.trimH]);
         doc.setLineWidth(0.03);
         doc.rect(0.6, 0.6, s.trimW - 1.2, s.trimH - 1.2);
@@ -1102,7 +1148,6 @@
         doc.setFontSize(9);
         doc.text(item.prompt, s.trimW / 2, s.trimH / 2 + 0.1, { align: 'center', maxWidth: s.trimW - 1.8 });
 
-        // Even Page: Blank Marker-Bleed Guard
         doc.addPage([s.trimW, s.trimH]);
       });
     } else if (type === 'tracker') {
@@ -1119,7 +1164,6 @@
         }
       });
     } else {
-      // Non-Fiction
       generatedData.sections.forEach(ch => {
         doc.addPage([s.trimW, s.trimH]);
         doc.setFont('times', 'bold');
@@ -1132,7 +1176,6 @@
       });
     }
 
-    // Ensure total pages is even for KDP
     if (doc.getNumberOfPages() % 2 !== 0) {
       doc.addPage([s.trimW, s.trimH]);
     }
@@ -1140,7 +1183,6 @@
     doc.save(`${generatedData.title.replace(/\s+/g, '_')}_KDP_Interior.pdf`);
   }
 
-  // Export Full Wrap-Around KDP Print Cover PDF
   function exportCoverPDF() {
     const { jsPDF } = window.jspdf;
     const s = getKdpSpecs();
@@ -1154,19 +1196,15 @@
       format: [s.fullCoverW, s.fullCoverH]
     });
 
-    // Background Fill
     doc.setFillColor(18, 22, 31);
     doc.rect(0, 0, s.fullCoverW, s.fullCoverH, 'F');
 
-    // Gold Trim Border Guide
     doc.setDrawColor(212, 175, 55);
     doc.setLineWidth(0.02);
-    const backCenterX = s.coverBleed + (s.trimW / 2);
     const spineStartX = s.coverBleed + s.trimW;
     const frontStartX = spineStartX + s.spineW;
     const frontCenterX = frontStartX + (s.trimW / 2);
 
-    // Front Cover Frame & Typography
     doc.rect(frontStartX + 0.35, s.coverBleed + 0.35, s.trimW - 0.7, s.trimH - 0.7);
     doc.setTextColor(241, 213, 126);
     doc.setFont('times', 'bold');
@@ -1178,13 +1216,11 @@
     doc.setFontSize(13);
     doc.text(`BY ${author.toUpperCase()}`, frontCenterX, s.fullCoverH * 0.84, { align: 'center' });
 
-    // Back Cover Blurb & Barcode Safe Box
     doc.setFontSize(10.5);
     doc.text(blurb, s.coverBleed + 0.65, s.coverBleed + 1.1, { maxWidth: s.trimW - 1.3 });
     doc.setFillColor(255, 255, 255);
-    doc.rect(spineStartX - 2.35, s.fullCoverH - s.coverBleed - 1.55, 2.0, 1.2, 'F'); // KDP Barcode Zone
+    doc.rect(spineStartX - 2.35, s.fullCoverH - s.coverBleed - 1.55, 2.0, 1.2, 'F');
 
-    // Spine Text (Only if >= 79 pages per KDP rules)
     if (s.pages >= 79) {
       doc.setTextColor(212, 175, 55);
       doc.setFontSize(9);
